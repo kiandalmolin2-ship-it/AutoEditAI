@@ -148,3 +148,16 @@ def test_photo_heic_and_corrupt(tmp_path):
     h = tmp_path / "IMG_1.heic"
     Image.fromarray(np.full((120, 160, 3), 128, np.uint8)).save(h)
     assert (probe(str(h)).width, probe(str(h)).height) == (160, 120)
+
+
+def test_photo_still_duration_setting(tmp_path):
+    from autoedit.media import probe as probe_mod
+    from autoedit.vision.analyzer import VideoAnalyzer
+    p = _photo(tmp_path / "IMG_1.jpeg")
+    try:
+        a = VideoAnalyzer({"still_duration": 3.0, "analysis_fps": 5.0}).analyze(p)
+        assert probe(p).duration == 3.0 and a.shots[0].end == 3.0
+        b = VideoAnalyzer({"still_duration": 8.0, "analysis_fps": 5.0}).analyze(p)  # not served from 3 s cache
+        assert b.shots[0].end == 8.0
+    finally:
+        probe_mod.set_still_duration(5.0)

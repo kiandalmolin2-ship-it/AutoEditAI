@@ -427,6 +427,7 @@ async function Settings() {
   const hf = h('input', { type: 'password', value: s.hf_token || '', placeholder: 'nur für pyannote (optional, eigener Token)' });
   const builder = h('select', {}, ...[['auto', 'Automatisch (FCPXML bei Speed-Ramps/Übergängen)'], ['api', 'Nur Scripting-API'], ['fcpxml', 'Immer FCPXML-Import']].map(([v, l]) => h('option', { value: v, selected: s.timeline_builder === v }, l)));
   const afps = h('input', { type: 'number', step: 0.5, value: s.analysis_fps });
+  const still = h('input', { type: 'number', step: 0.5, min: 0.5, max: 60, value: s.still_duration || 5 });
   const lv = {}; const levels = h('div', {}, ...[['original', 'Originalton'], ['speech', 'Sprache'], ['music', 'Hintergrundmusik'], ['sfx', 'Soundeffekte']].map(([k, l]) => {
     const val = h('span', { class: 'auto' }, `${s.levels_db[k]} dB`); lv[k] = h('input', { type: 'range', min: -40, max: 6, step: 1, value: s.levels_db[k], oninput: (e) => { val.textContent = `${e.target.value} dB`; } });
     return h('div', { class: 'row' }, h('span', { class: 'auto', style: { width: '130px' } }, l), lv[k], val); }));
@@ -436,7 +437,7 @@ async function Settings() {
   const save = h('button', { class: 'primary', onclick: async () => {
     S.settings = await api('POST', '/api/settings', { music_folders: folders.value.split('\n').map((x) => x.trim()).filter(Boolean), epidemic_folder: epi.value.trim(),
       whisper_model: model.value.trim(), device: device.value, diarization: diar.value, hf_token: hf.value, timeline_builder: builder.value,
-      analysis_fps: Number(afps.value), duck_db: Number(duck.value), backup_before_edit: backup.checked, llm: Object.assign({}, s.llm, { provider: llm.value }),
+      analysis_fps: Number(afps.value), still_duration: Number(still.value), duck_db: Number(duck.value), backup_before_edit: backup.checked, llm: Object.assign({}, s.llm, { provider: llm.value }),
       levels_db: Object.fromEntries(Object.entries(lv).map(([k, el]) => [k, Number(el.value)])) });
     toast('Einstellungen gespeichert'); } }, 'Speichern');
   const diag = h('div', { class: 'log' }, 'Lade…');
@@ -458,6 +459,7 @@ async function Settings() {
       h('h3', {}, 'Pegel'), levels, h('label', {}, 'Musikabsenkung bei Sprache (dB)'), duck),
     h('div', { class: 'card' }, h('h2', {}, 'KI & Verarbeitung'), h('label', {}, 'Whisper-Modell (Name oder Ordner eines CTranslate2-Modells)'), model, dl,
       h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Rechengerät'), device), h('div', {}, h('label', {}, 'Analyse-Bilder pro Sekunde'), afps)),
+      h('label', {}, 'Standardlänge für Fotos (Sekunden, max. so lang wie die Standbilddauer in Resolve)'), still,
       h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Sprechererkennung'), diar), h('div', {}, h('label', {}, 'Timeline-Erstellung'), builder)), h('label', {}, 'Hugging-Face-Token'), hf,
       h('label', {}, 'Freitext-KI (optional)'), llm, h('label', { class: 'check' }, backup, 'Vor jeder Timeline-Erstellung Projekt-Backup (.drp)'),
       h('div', { style: { height: '10px' } }), save)),

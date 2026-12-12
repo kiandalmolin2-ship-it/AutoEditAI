@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from ..media.cache import Cache, file_key
+from ..media import probe as probe_mod
 from ..media.probe import probe, iter_frames
 from ..models import FaceTrack, QualityInfo, Shot, VideoAnalysis
 from . import quality as Q
@@ -85,13 +86,16 @@ class VideoAnalyzer:
         self.settings = settings
         self.fps = float(settings.get("analysis_fps", 5.0)) if settings else 5.0
         self.width = int(settings.get("analysis_width", 384)) if settings else 384
+        if settings:
+            probe_mod.set_still_duration(settings.get("still_duration", 5.0))
         self.cache = cache or Cache()
         self.faces = FaceDetector()
         self.semantic = get_model(settings.get("semantic_model", "auto") if settings else "auto")
 
     # ------------------------------------------------------------------ public
     def analyze(self, path: str, progress: Progress | None = None, use_cache: bool = True) -> VideoAnalysis:
-        key = file_key(path, f"v{ANALYSIS_VERSION}-{self.fps}-{self.width}")
+        extra = f"-still{probe_mod.STILL_SECONDS}" if probe_mod.is_image(path) else ""
+        key = file_key(path, f"v{ANALYSIS_VERSION}-{self.fps}-{self.width}{extra}")
         if use_cache:
             hit = self.cache.get("video", key)
             if hit:

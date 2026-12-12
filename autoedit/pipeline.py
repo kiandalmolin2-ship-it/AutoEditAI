@@ -26,7 +26,7 @@ from .edit.reels import plan_reels_from_speech, plan_reels_montage
 from .edit.youtube import plan_youtube
 from .errors import AutoEditError, MusicNotFound
 from .media.cache import Cache
-from .media.probe import VIDEO_EXT, AUDIO_EXT, probe
+from .media.probe import VIDEO_EXT, AUDIO_EXT, probe, set_still_duration
 from .models import EditPlan, MusicAnalysis, PlanClip, Transcript, VideoAnalysis
 from .resolve.fcpxml import write_fcpxml, strip_private
 from .text import instructions, subtitles as subs
@@ -75,6 +75,7 @@ class JobResult:
 class Pipeline:
     def __init__(self, settings: Settings | None = None, cache: Cache | None = None, resolve=None):
         self.settings = settings or Settings()
+        set_still_duration(self.settings.get("still_duration", 5.0))
         self.cache = cache or Cache()
         self.profiles = ProfileStore()
         self.resolve = resolve

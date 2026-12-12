@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "AutoEdit AI"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 def data_dir() -> Path:
@@ -33,6 +33,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "whisper_model": "large-v3",    # or a path to a CTranslate2 model (e.g. Swiss-German fine-tune)
     "whisper_compute_type": "auto",  # auto -> float16 on GPU, int8 on CPU
     "device": "auto",               # auto, cuda, cpu
+    "still_duration": 5.0,          # length of a photo "clip" in seconds (should match Resolve's still duration)
     "analysis_fps": 5.0,            # frames per second sampled for vision analysis
     "analysis_width": 384,
     "use_proxies": True,

@@ -151,7 +151,8 @@ Fotos (JPEG, PNG, HEIC vom iPhone, TIFF, WebP; keine RAW-Dateien) lassen sich wi
 - Jedes Foto wird wie eine ruhige Einstellung bewertet (Schärfe, Belichtung, Komposition, Gesichter, Duplikate)
   und im Schnitt höchstens so lange gezeigt, wie Resolve Standbilder anlegt.
 - Diese Dauer stellst du in Resolve unter **Einstellungen › Benutzer › Bearbeitung › Standard-Standbilddauer** ein.
-  Standard sind 5 s, AutoEdit plant Fotos innerhalb dieser 5 s.
+  Standard sind 5 s. Wie lange AutoEdit ein Foto höchstens zeigt, stellst du in AutoEdit unter **Einstellungen ›
+  Standardlänge für Fotos** ein. Der Wert darf nicht grösser sein als die Standbilddauer in Resolve.
 - Fotos haben keine Bewegung, deshalb gibt es bei ihnen weder Speed-Ramps noch Zeitlupe. Eine Zoomfahrt (Ken Burns)
   setzt AutoEdit nicht automatisch: Keyframes kann die Resolve-API nicht setzen. In Resolve geht das per
   Inspector › Dynamischer Zoom.

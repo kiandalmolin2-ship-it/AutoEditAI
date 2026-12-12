@@ -22,6 +22,7 @@ from ..models import MediaInfo
 VIDEO_EXT = {".mp4", ".mov", ".mxf", ".mkv", ".avi", ".m4v", ".mts", ".m2ts", ".braw", ".insv", ".lrv", ".webm"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", ".heif"}
 # Resolve places stills with the "Standard still duration" (default 5 s); stills are planned within that.
+# Overridden from the setting "still_duration" via set_still_duration().
 STILL_SECONDS = 5.0
 STILL_FPS = 25.0
 AUDIO_EXT = {".wav", ".mp3", ".aac", ".m4a", ".flac", ".ogg", ".aif", ".aiff", ".opus"}
@@ -56,6 +57,15 @@ def _fps(s: str | None) -> float:
         return float(Fraction(s))
     except (ValueError, ZeroDivisionError):
         return 0.0
+
+
+def set_still_duration(seconds) -> float:
+    global STILL_SECONDS
+    try:
+        STILL_SECONDS = min(60.0, max(0.5, float(seconds)))
+    except (TypeError, ValueError):
+        STILL_SECONDS = 5.0
+    return STILL_SECONDS
 
 
 def is_image(path: str) -> bool:
