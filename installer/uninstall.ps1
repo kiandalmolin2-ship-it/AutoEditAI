@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS  AutoEdit AI entfernen. Benutzerdaten (Profile, Backups, Cache) bleiben erhalten,
            ausser -RemoveUserData wird angegeben. Resolve-Projekte und Medien werden nie angetastet.
 #>

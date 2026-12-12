@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   AutoEdit AI – Installation für Windows 11 (64 Bit).
 
@@ -148,7 +148,7 @@ New-Item -ItemType Directory -Force -Path $PluginDir | Out-Null
 Copy-Item (Join-Path $SourceDir "plugin\*") $PluginDir -Recurse -Exclude "test", "node_modules"
 if ($wiNode) { Copy-Item $wiNode.FullName $PluginDir }
 $cfg = @{ python = $vpy; app_dir = $appDir; port = 47615; ffmpeg_dir = $ffDir } | ConvertTo-Json
-Set-Content -Path (Join-Path $PluginDir "backend.json") -Value $cfg -Encoding UTF8
+[IO.File]::WriteAllText((Join-Path $PluginDir "backend.json"), $cfg, (New-Object Text.UTF8Encoding $false))  # UTF-8 ohne BOM
 Ok "Plugin installiert: $PluginDir"
 
 # ------------------------------------------------------------------ 8. Modelle

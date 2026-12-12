@@ -1,4 +1,4 @@
-; Inno Setup 6 script – builds AutoEditAI-Setup-1.0.0.exe
+﻿; Inno Setup 6 script – builds AutoEditAI-Setup-1.0.0.exe
 ; Build on Windows:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\AutoEditAI.iss
 ; The setup copies the sources, then runs install.ps1 (dependencies, models, Resolve plugin).
 

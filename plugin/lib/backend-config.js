@@ -9,7 +9,7 @@ function load(dir) {
   const file = path.join(dir, 'backend.json');
   let cfg = Object.assign({}, DEFAULTS);
   try {
-    cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(file, 'utf-8')));
+    cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '')));  // PowerShell 5.1 writes a BOM
   } catch (e) {
     // dev fallback: repository layout ../autoedit with a local venv
     const repo = path.resolve(dir, '..');
