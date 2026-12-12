@@ -63,8 +63,12 @@ function freePort() {
   });
 }
 
+let portKnown;
+const portReady = new Promise((r) => { portKnown = r; });  // resolved once the first port is chosen
+
 async function startBackend() {
   cfg.port = await freePort();
+  portKnown();
   return new Promise((resolve) => {
     if (!cfg.python || !fs.existsSync(cfg.python)) {
       backendLog.push(`Python nicht gefunden: ${cfg.python}. Bitte Installationsprogramm erneut ausführen.`);
@@ -74,9 +78,10 @@ async function startBackend() {
       PYTHONPATH: cfg.app_dir, PYTHONIOENCODING: 'utf-8', AUTOEDIT_TOKEN: TOKEN,
     });
     if (cfg.ffmpeg_dir) env.AUTOEDIT_FFMPEG_DIR = cfg.ffmpeg_dir;
-    // --exit-on-stdin-eof: the backend ends itself when this process closes the pipe or crashes
-    backend = spawn(cfg.python, ['-m', 'autoedit.server', '--port', String(cfg.port), '--exit-on-stdin-eof'], {
-      cwd: cfg.app_dir, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+    // --parent-pid: the backend ends itself when this process is gone (closed or crashed).
+    // stdin is not passed on at all (a pending read on an inherited pipe can stall Windows processes).
+    backend = spawn(cfg.python, ['-m', 'autoedit.server', '--port', String(cfg.port), '--parent-pid', String(process.pid)], {
+      cwd: cfg.app_dir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     const timer = setTimeout(() => resolve(backendReady), 45000);
     backend.stdout.on('data', (d) => {
@@ -99,7 +104,6 @@ function stopBackend() {
   if (!backend) return;
   const proc = backend;
   backend = null;
-  try { proc.stdin.end(); } catch (e) { /* pipe already closed */ }
   // On Windows the venv python.exe is only a launcher: kill the whole process tree, not just the launcher.
   if (process.platform === 'win32' && proc.pid) {
     try { spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* ignore */ }
@@ -108,14 +112,15 @@ function stopBackend() {
   }
 }
 
-function apiRequest(method, urlPath, body) {
+async function apiRequest(method, urlPath, body) {
+  await portReady;  // never ask before the backend port is known
   return new Promise((resolve) => {
     const data = body ? Buffer.from(JSON.stringify(body), 'utf-8') : null;
     const req = http.request({
       host: '127.0.0.1', port: cfg.port, path: urlPath, method,
       headers: Object.assign({ 'X-AutoEdit-Token': TOKEN },
         data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}),
-      timeout: 600000,
+      timeout: urlPath === '/api/ping' ? 3000 : 600000,
     }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));

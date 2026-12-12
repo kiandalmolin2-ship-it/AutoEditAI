@@ -389,12 +389,32 @@ def make_handler(app: App, token: str):
     return H
 
 
+def _pid_alive(pid: int) -> bool:
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(h, ctypes.byref(code))
+        k32.CloseHandle(h)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="AutoEdit AI backend")
     ap.add_argument("--port", type=int, default=int(os.environ.get("AUTOEDIT_PORT", 47615)))
     ap.add_argument("--token", default=os.environ.get("AUTOEDIT_TOKEN", ""))
-    ap.add_argument("--exit-on-stdin-eof", action="store_true",
-                    help="beenden, sobald der startende Prozess (Plugin) die stdin-Pipe schliesst oder abstürzt")
+    ap.add_argument("--parent-pid", type=int, default=0,
+                    help="beenden, sobald dieser Prozess (das Plugin) nicht mehr läuft")
     args = ap.parse_args(argv)
     logdir = data_dir() / "logs"
     logdir.mkdir(exist_ok=True)
@@ -413,13 +433,12 @@ def main(argv=None):
         log.error("Port %d belegt: %s", args.port, e)
         print(f"AUTOEDIT_PORT_IN_USE {args.port}", flush=True)
         raise SystemExit(3)
-    if args.exit_on_stdin_eof:
+    if args.parent_pid:
         def _watch_parent():
-            try:
-                while sys.stdin.buffer.read(4096):
-                    pass
-            except (OSError, ValueError):
-                pass
+            # polling instead of a blocking stdin read: on Windows a pending synchronous read on an
+            # inherited pipe can stall other handle operations (subprocess start) in this process
+            while _pid_alive(args.parent_pid):
+                time.sleep(2.0)
             log.info("Plugin beendet – Backend wird geschlossen.")
             os._exit(0)
         threading.Thread(target=_watch_parent, name="parent-watch", daemon=True).start()

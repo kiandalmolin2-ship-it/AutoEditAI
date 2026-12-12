@@ -1,9 +1,9 @@
-﻿; Inno Setup 6 script – builds AutoEditAI-Setup-1.2.0.exe
+﻿; Inno Setup 6 script – builds AutoEditAI-Setup-1.2.1.exe
 ; Build on Windows:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\AutoEditAI.iss
 ; The setup copies the sources, then runs install.ps1 (dependencies, models, Resolve plugin).
 
 #define AppName "AutoEdit AI"
-#define AppVersion "1.2.0"
+#define AppVersion "1.2.1"
 
 [Setup]
 AppId={{6B7E0F1E-7C3B-4E3B-9A55-AE0A1D17E001}

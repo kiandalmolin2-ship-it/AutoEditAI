@@ -90,7 +90,7 @@ def _spawn_backend(port, *extra):
     import sys
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
     return subprocess.Popen([sys.executable, "-m", "autoedit.server", "--port", str(port), "--token", "t", *extra],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
 
 
 def _free_port():
@@ -100,15 +100,22 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def test_backend_exits_when_plugin_closes_pipe():
-    p = _spawn_backend(_free_port(), "--exit-on-stdin-eof")
+def test_backend_exits_when_plugin_process_ends():
+    import subprocess
+    import sys
+    parent = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    p = _spawn_backend(_free_port(), "--parent-pid", str(parent.pid))
     try:
         assert b"AUTOEDIT_READY" in p.stdout.readline()
-        p.stdin.close()  # plugin closed / crashed
+        time.sleep(1)
+        assert p.poll() is None  # parent alive -> backend keeps running
+        parent.kill()  # plugin closed / crashed
+        parent.wait()
         assert p.wait(timeout=15) == 0
     finally:
-        if p.poll() is None:
-            p.kill()
+        for x in (p, parent):
+            if x.poll() is None:
+                x.kill()
 
 
 def test_backend_refuses_port_in_use():

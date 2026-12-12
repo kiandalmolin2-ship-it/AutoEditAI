@@ -192,7 +192,7 @@ Copy-Item (Join-Path $PSScriptRoot "uninstall.ps1") $InstallDir -Force
 $uk = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoEditAI"
 New-Item -Path $uk -Force | Out-Null
 Set-ItemProperty $uk DisplayName "AutoEdit AI"
-Set-ItemProperty $uk DisplayVersion "1.2.0"
+Set-ItemProperty $uk DisplayVersion "1.2.1"
 Set-ItemProperty $uk Publisher "AutoEdit AI"
 Set-ItemProperty $uk InstallLocation $InstallDir
 Set-ItemProperty $uk UninstallString "powershell -ExecutionPolicy Bypass -File `"$InstallDir\uninstall.ps1`""
