@@ -3,7 +3,7 @@
 	<Plugin>
 		<Id>com.autoeditai.resolve</Id>
 		<Name>AutoEdit AI</Name>
-		<Version>1.2.1</Version>
+		<Version>1.3.0</Version>
 		<Description>KI-gestützter Auto-Editor: Analyse, Beat-Sync, Interview-Schnitt, Untertitel, Reels.</Description>
 		<FilePath>main.js</FilePath>
 	</Plugin>

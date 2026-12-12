@@ -32,6 +32,12 @@ unbrauchbarer Abschnitte, Reihenfolge (Einstieg mit Totale/Reveal, Top-Aufnahmen
 Schnittlängen nach Musikenergie, Schnitte auf Beats bzw. Takte, Übergänge nur wo sie passen. Jede Entscheidung steht
 mit Begründung in der Liste „Schnittentscheidungen“.
 
+**Lange Aufnahmen** (z. B. 30 Minuten ohne Schnitt): Aufnahmen über 20 s werden in Abschnitte von etwa 8 s zerlegt,
+getrennt an ruhigen Stellen. Jeder Abschnitt wird nach seiner eigenen Interessantheit bewertet (Bewegung, Gesichter,
+Schärfe, Bildaufbau), und Auto Cut wählt die spannendsten Stellen aus. Was *gesagt* wird, berücksichtigt Auto Cut
+nicht. Für interessante Aussagen aus Gesprächen sind **Reels & Shorts** bzw. der **YouTube Editor** gedacht, die
+das Transkript auswerten.
+
 ### Drone Editor
 Wie Auto Cut, aber mit Drohnenregeln:
 - Erkennung von Vorwärts-/Rückwärtsflug, Steigen/Sinken, Orbit, Reveal, Top-Down, Seitwärtsfahrt, Verfolgung.

@@ -19,6 +19,7 @@ Decision process for every cut ("think like an editor"):
 from __future__ import annotations
 
 import math
+import copy
 from dataclasses import dataclass
 
 import numpy as np
@@ -264,6 +265,59 @@ def _best_centre(s: Shot, length: float, lo: float, hi: float) -> float:
     return float(best_c)
 
 
+# --------------------------------------------------------------------------- long takes
+def split_long_shots(shots: list[Shot], rules: dict, max_len: float = 20.0, chunk: float = 8.0) -> list[Shot]:
+    """Cut long continuous takes (e.g. a 30-min recording without cuts) into sections of ~``chunk`` s.
+
+    Without this a long take is one "shot": the planner could use it once (or repeat the same window).
+    Every section gets its own interest, motion and score from the take's per-sample curves, so the
+    planner picks the *interesting moments* of the take. Section borders are placed at interest minima.
+    """
+    out: list[Shot] = []
+    chrono = rules.get("_chrono")
+    for s in shots:
+        if s.duration <= max_len or len(s.curve_times) < 4:
+            out.append(s)
+            continue
+        ts = np.array(s.curve_times, float)
+        ic = np.array(s.interest_curve or [0.5] * len(ts), float)
+        mc = np.array(s.motion.curve if len(s.motion.curve) == len(ts) else [s.motion.magnitude] * len(ts), float)
+        mean_i, std_i = float(ic.mean()), float(ic.std() + 1e-6)
+        # borders: every ~chunk s, moved to the calmest sample within +-chunk/3
+        borders = [s.start]
+        t = s.start + chunk
+        while t < s.end - chunk * 0.6:
+            win = (ts >= t - chunk / 3) & (ts <= t + chunk / 3)
+            b = float(ts[win][int(np.argmin(ic[win]))]) if win.any() else t
+            if b - borders[-1] >= chunk * 0.5:
+                borders.append(b)
+            t = borders[-1] + chunk
+        borders.append(s.end)
+        for k in range(len(borders) - 1):
+            a, b = borders[k], borders[k + 1]
+            m = (ts >= a) & (ts < b)
+            if b - a < 1.0 or not m.any():
+                continue
+            sub = copy.deepcopy(s)
+            sub.id = f"{s.id}_t{int(a)}"
+            sub.start, sub.end = round(a, 3), round(b, 3)
+            sub.curve_times = [float(x) for x in ts[m]]
+            sub.interest_curve = [float(x) for x in ic[m]]
+            sub.motion.curve = [float(x) for x in mc[m]]
+            sub.motion.magnitude = float(mc[m].mean())
+            sub.motion.move_start, sub.motion.move_end = max(a, s.motion.move_start), min(b, s.motion.move_end)
+            if sub.motion.move_end <= sub.motion.move_start:
+                sub.motion.move_start, sub.motion.move_end = a, b
+            sub.best_moment = float(ts[m][int(np.argmax(ic[m]))])
+            rel = (float(ic[m].mean()) - mean_i) / std_i  # how interesting compared to the rest of the take
+            sub.score = round(float(np.clip(s.score + 0.08 * np.clip(rel, -2, 2), 0, 1)), 4)
+            sub.score_detail = dict(s.score_detail, section_interest=round(rel, 2))
+            out.append(sub)
+            if chrono is not None and s.id in chrono:
+                chrono[sub.id] = chrono[s.id] + 1e-6 * (a - s.start)
+    return out
+
+
 # --------------------------------------------------------------------------- main
 def plan_montage(shots: list[Shot], music: MusicAnalysis | None, rules: dict, name: str = "AutoEdit",
                  music_path: str | None = None, start_offset: float = 0.0, track: int = 1,
@@ -271,6 +325,11 @@ def plan_montage(shots: list[Shot], music: MusicAnalysis | None, rules: dict, na
     target = float(rules.get("target_duration") or 60.0)
     plan = plan or EditPlan(name=name, profile=rules.get("id", ""), width=rules["width"], height=rules["height"],
                             fps=rules["fps"])
+    n_before = len(shots)
+    shots = split_long_shots(shots, rules)
+    if len(shots) > n_before:
+        plan.log.append(f"Lange Aufnahmen in {len(shots) - n_before} zusätzliche Abschnitte zerlegt – "
+                        "die interessantesten Stellen werden gewählt.")
     pool_all = [s for s in shots if s.usable and not s.duplicate_of and s.duration >= 0.5]
     rejected = [s for s in shots if not s.usable or s.duplicate_of]
     for s in rejected:

@@ -7,7 +7,7 @@ from ..models import EditPlan, MusicAnalysis, PlanClip, Shot, Transcript, VideoA
 from ..text import subtitles as subs
 from ..text.highlights import find_highlights
 from ..text.transcript_edit import find_issues, keep_ranges, remap_words
-from .montage import plan_montage
+from .montage import split_long_shots, plan_montage
 
 
 def face_x_series(shots: list[Shot], source: str, a: float, b: float) -> tuple[np.ndarray, np.ndarray]:
@@ -129,6 +129,7 @@ def plan_reels_from_speech(analysis: VideoAnalysis, transcript: Transcript, rule
 def plan_reels_montage(shots: list[Shot], music: MusicAnalysis | None, rules: dict, base_name: str = "Reel",
                        src_aspect: dict[str, float] | None = None) -> list[EditPlan]:
     plans = []
+    shots = split_long_shots(shots, rules)  # sections of long takes, so each reel can use other moments
     remaining = list(shots)
     tgt = rules["width"] / rules["height"]
     for n in range(1, int(rules.get("clip_count", 1)) + 1):

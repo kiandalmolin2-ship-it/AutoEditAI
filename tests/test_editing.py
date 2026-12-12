@@ -179,3 +179,26 @@ def test_music_window_follows_fixed_bed(music):
     plan = plan_montage(drone_shots(), ma, rules)
     cuts = [c.record for c in plan.clips if c.track_type == "video"][1:]
     assert cuts and all(min(abs(c - b) for b in mm.beats) < 0.05 for c in cuts)
+
+
+def test_long_take_highlights(music):
+    """A 30-min take without cuts: the edit uses many different moments, prefers the exciting ones."""
+    ts = np.arange(0, 1800, 0.2)
+    peaks = [312.0, 905.0, 1504.0]  # known exciting moments
+    ic = 0.3 + sum(0.6 * np.exp(-((ts - p) / 6.0) ** 2) for p in peaks)
+    mc = 1.0 + sum(6.0 * np.exp(-((ts - p) / 6.0) ** 2) for p in peaks)
+    q = QualityInfo(sharpness=0.8, exposure=0.8, colorfulness=0.5, brightness=0.45, contrast=0.5, saturation=0.4)
+    take = Shot(id="lauf_s0", source="/media/lauf.mp4", start=0.0, end=1800.0, quality=q, framing="medium",
+                motion=MotionInfo(kind="handheld", magnitude=2.0, smoothness=0.8, move_start=0, move_end=1800,
+                                  curve=list(mc)),
+                curve_times=list(ts), interest_curve=list(ic), score=0.7, best_moment=905.0)
+    rules = ProfileStore().get("auto_cut")
+    rules["target_duration"] = 30
+    plan = plan_montage([take], music, rules)
+    v = plan.clips_on("video", 1)
+    ins = sorted(round(c.src_in, 1) for c in v)
+    assert len(v) >= 6 and len(set(ins)) == len(ins)  # many cuts, never the same window twice
+    assert len({c.shot_id for c in v}) == len(v)  # every cut from another section of the take
+    for p in peaks:  # every exciting moment is in the edit
+        assert any(c.src_in - 1 <= p <= c.src_out + 1 for c in v), p
+    assert any("Abschnitte zerlegt" in line for line in plan.log)
