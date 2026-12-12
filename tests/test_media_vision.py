@@ -1,6 +1,8 @@
 """Video probing and KI-Bildanalyse with ground-truth media."""
 import subprocess
 
+import numpy as np
+
 import pytest
 
 from autoedit.errors import MediaMissing, UnsupportedMedia
@@ -109,3 +111,40 @@ def test_dhash_similarity():
     img = (np.random.default_rng(0).random((90, 160)) * 255).astype("uint8")
     assert Q.hamming(Q.dhash(img), Q.dhash(img)) == 0
     assert Q.hamming(Q.dhash(img), Q.dhash(255 - img)) > 30
+
+
+def _photo(path, size=(400, 300), orientation=None, seed=0):
+    from PIL import Image
+    arr = (np.random.default_rng(seed).random((size[1], size[0], 3)) * 255).astype("uint8")
+    im = Image.fromarray(arr)
+    ex = im.getexif()
+    if orientation:
+        ex[0x0112] = orientation
+    im.save(path, exif=ex)
+    return str(path)
+
+
+def test_photo_probe_exif_and_analysis(tmp_path):
+    from autoedit.media.probe import STILL_SECONDS, iter_frames
+    from autoedit.vision.analyzer import VideoAnalyzer
+    p = _photo(tmp_path / "IMG_0844.jpeg", orientation=6)  # phone portrait photo
+    info = probe(p)
+    assert info.is_image and (info.width, info.height) == (300, 400) and info.duration == STILL_SECONDS
+    frames = list(iter_frames(p, 5, 96))
+    assert len(frames) == int(STILL_SECONDS * 5) and frames[0][1].shape == (128, 96, 3)
+    a = VideoAnalyzer().analyze(p, use_cache=False)
+    assert len(a.shots) == 1 and a.shots[0].motion.kind == "static" and "foto" in a.shots[0].tags
+
+
+def test_photo_heic_and_corrupt(tmp_path):
+    from autoedit.errors import UnsupportedMedia
+    bad = tmp_path / "kaputt.jpg"
+    bad.write_bytes(b"not an image")
+    with pytest.raises(UnsupportedMedia):
+        probe(str(bad))
+    pillow_heif = pytest.importorskip("pillow_heif")
+    from PIL import Image
+    pillow_heif.register_heif_opener()
+    h = tmp_path / "IMG_1.heic"
+    Image.fromarray(np.full((120, 160, 3), 128, np.uint8)).save(h)
+    assert (probe(str(h)).width, probe(str(h)).height) == (160, 120)

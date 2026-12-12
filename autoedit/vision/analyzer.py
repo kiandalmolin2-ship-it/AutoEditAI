@@ -104,15 +104,22 @@ class VideoAnalyzer:
         if not samples:
             return result
         times = [s.t for s in samples]
-        cuts = detect_cuts([s.hist for s in samples], times)
-        cuts = [refine_cut(path, c, info.fps) for c in cuts] if info.fps else cuts
+        if info.is_image:
+            cuts = []  # a photo is one still shot
+        else:
+            cuts = detect_cuts([s.hist for s in samples], times)
+            cuts = [refine_cut(path, c, info.fps) for c in cuts] if info.fps else cuts
         bounds = [0.0] + cuts + [info.duration]
         for i in range(len(bounds) - 1):
             a, b = bounds[i], bounds[i + 1]
             ss = [s for s in samples if a <= s.t < b]
             if b - a < 0.2 or not ss:
                 continue
-            result.shots.append(self._shot(path, i, a, b, ss, info))
+            shot = self._shot(path, i, a, b, ss, info)
+            if info.is_image:
+                shot.tags = ["foto"] + [t for t in shot.tags if t != "foto"]
+                shot.description = ("Foto: " + shot.description) if shot.description else "Foto"
+            result.shots.append(shot)
         mark_duplicates(result.shots)
         self.cache.put("video", key, result.to_dict())
         return result

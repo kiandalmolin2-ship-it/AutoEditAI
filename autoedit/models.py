@@ -74,6 +74,7 @@ class MediaInfo(Serializable):
     is_variable_fps: bool = False
     is_high_frame_rate: bool = False  # >= 48 fps -> slow motion capable
     size_bytes: int = 0
+    is_image: bool = False  # still photo: duration = usable still length
 
     @property
     def aspect(self) -> float:

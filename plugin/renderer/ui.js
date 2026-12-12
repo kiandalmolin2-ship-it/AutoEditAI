@@ -169,7 +169,7 @@ function mediaPicker(state, opts = {}) {
       h('button', { class: 'small ghost', onclick: () => { state.files.splice(i, 1); render(); } }, '✕'))));
   };
   const addFiles = async () => {
-    const fs = await window.ae.pickFiles({ filters: [{ name: opts.audio ? 'Audio' : 'Medien', extensions: opts.audio ? ['wav', 'mp3', 'm4a', 'aac', 'flac', 'aif', 'aiff'] : ['mp4', 'mov', 'mxf', 'mkv', 'm4v', 'mts', 'avi', 'wav', 'mp3', 'm4a', 'braw'] }] });
+    const fs = await window.ae.pickFiles({ filters: [{ name: opts.audio ? 'Audio' : 'Medien', extensions: opts.audio ? ['wav', 'mp3', 'm4a', 'aac', 'flac', 'aif', 'aiff'] : ['mp4', 'mov', 'mxf', 'mkv', 'm4v', 'mts', 'avi', 'wav', 'mp3', 'm4a', 'braw', 'jpg', 'jpeg', 'png', 'heic', 'heif', 'tif', 'tiff', 'webp'] }] });
     state.files.push(...fs.filter((f) => !state.files.includes(f))); render();
   };
   const fromPool = async () => {

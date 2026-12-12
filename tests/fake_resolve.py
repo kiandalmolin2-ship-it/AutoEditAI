@@ -21,7 +21,10 @@ class FakeMediaPoolItem:
     def GetClipProperty(self, key=None):
         props = {"File Path": self.path, "FPS": str(self.fps), "Resolution": self.resolution,
                  "Type": "Audio" if self.path.endswith((".wav", ".mp3")) else "Video + Audio",
-                 "Duration": "00:01:40:00"}
+                 "Duration": "00:01:40:00",
+                 # stills get Resolve's standard still duration (5 s)
+                 "Frames": str(int(5 * float(self.fps))) if self.path.lower().endswith((".jpg", ".jpeg", ".png"))
+                 else "2500"}
         return props if key is None else props.get(key)
 
     def GetMediaId(self):

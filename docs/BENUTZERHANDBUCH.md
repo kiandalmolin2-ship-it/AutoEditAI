@@ -144,6 +144,18 @@ native Render-Warteschlange von Resolve, mit NVENC, wenn verfügbar. Der Fortsch
 - Profile: ansehen, als eigenes Profil speichern, löschen.
 - Diagnose: Hardware, Backend-Log, Analyse-Cache leeren.
 
+## Fotos
+
+Fotos (JPEG, PNG, HEIC vom iPhone, TIFF, WebP; keine RAW-Dateien) lassen sich wie Videos auswählen und mit Videoclips mischen.
+- Die Drehung von Handyfotos (Hoch-/Querformat aus den EXIF-Daten) wird berücksichtigt.
+- Jedes Foto wird wie eine ruhige Einstellung bewertet (Schärfe, Belichtung, Komposition, Gesichter, Duplikate)
+  und im Schnitt höchstens so lange gezeigt, wie Resolve Standbilder anlegt.
+- Diese Dauer stellst du in Resolve unter **Einstellungen › Benutzer › Bearbeitung › Standard-Standbilddauer** ein.
+  Standard sind 5 s, AutoEdit plant Fotos innerhalb dieser 5 s.
+- Fotos haben keine Bewegung, deshalb gibt es bei ihnen weder Speed-Ramps noch Zeitlupe. Eine Zoomfahrt (Ken Burns)
+  setzt AutoEdit nicht automatisch: Keyframes kann die Resolve-API nicht setzen. In Resolve geht das per
+  Inspector › Dynamischer Zoom.
+
 ## Profile
 
 Eingebaute Profile sind z. B. *Cinematic Drone*, *Instagram Reel*, *Interview Schweiz* und *YouTube*, dazu die 8

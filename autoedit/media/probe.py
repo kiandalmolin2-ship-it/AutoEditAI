@@ -20,6 +20,10 @@ from ..errors import DependencyMissing, MediaMissing, UnsupportedMedia, AudioCor
 from ..models import MediaInfo
 
 VIDEO_EXT = {".mp4", ".mov", ".mxf", ".mkv", ".avi", ".m4v", ".mts", ".m2ts", ".braw", ".insv", ".lrv", ".webm"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", ".heif"}
+# Resolve places stills with the "Standard still duration" (default 5 s); stills are planned within that.
+STILL_SECONDS = 5.0
+STILL_FPS = 25.0
 AUDIO_EXT = {".wav", ".mp3", ".aac", ".m4a", ".flac", ".ogg", ".aif", ".aiff", ".opus"}
 
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW on Windows
@@ -54,9 +58,53 @@ def _fps(s: str | None) -> float:
         return 0.0
 
 
+def is_image(path: str) -> bool:
+    return os.path.splitext(path)[1].lower() in IMAGE_EXT
+
+
+def load_image(path: str) -> np.ndarray:
+    """Photo as BGR uint8, rotated according to its EXIF orientation (phones store portrait photos
+    as landscape pixels + orientation tag). HEIC needs the optional package pillow-heif."""
+    from PIL import Image, ImageOps
+    if os.path.splitext(path)[1].lower() in (".heic", ".heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError as e:
+            raise UnsupportedMedia(f"HEIC-Foto kann nicht gelesen werden: {os.path.basename(path)}",
+                                   hint="Paket pillow-heif installieren oder das Foto als JPEG exportieren.") from e
+    try:
+        with Image.open(path) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            arr = np.asarray(im)
+    except UnsupportedMedia:
+        raise
+    except Exception as e:  # noqa: BLE001 - PIL raises many types for broken files
+        raise UnsupportedMedia(f"Foto kann nicht gelesen werden: {os.path.basename(path)}", detail=str(e)) from e
+    return np.ascontiguousarray(arr[:, :, ::-1])
+
+
+def _probe_image(path: str) -> MediaInfo:
+    from PIL import Image, ImageOps
+    if os.path.splitext(path)[1].lower() in (".heic", ".heif"):
+        h, w = load_image(path).shape[:2]
+    else:
+        try:
+            with Image.open(path) as im:
+                w, h = ImageOps.exif_transpose(im).size
+        except Exception as e:  # noqa: BLE001
+            raise UnsupportedMedia(f"Foto kann nicht gelesen werden: {os.path.basename(path)}",
+                                   detail=str(e)) from e
+    return MediaInfo(path=os.path.abspath(path), duration=STILL_SECONDS, has_video=True, has_audio=False,
+                     width=int(w), height=int(h), fps=STILL_FPS, codec="image", is_image=True,
+                     size_bytes=os.path.getsize(path))
+
+
 def probe(path: str) -> MediaInfo:
     if not os.path.exists(path):
         raise MediaMissing(f"Datei nicht gefunden: {path}")
+    if is_image(path):
+        return _probe_image(path)
     proc = subprocess.run([ffmpeg_bin("ffprobe"), "-v", "error", "-print_format", "json", "-show_format",
                            "-show_streams", path], capture_output=True, creationflags=_NO_WINDOW)
     if proc.returncode != 0:
@@ -104,6 +152,17 @@ def iter_frames(path: str, fps: float, width: int, start: float = 0.0, duration:
     if not info.has_video:
         return
     height = int(round(width * info.height / max(info.width, 1) / 2) * 2)
+    if info.is_image:
+        import cv2
+        # a photo is a still "clip" of STILL_SECONDS: the same frame at every sample time
+        img = cv2.resize(load_image(path), (width, height), interpolation=cv2.INTER_AREA)
+        if gray:
+            img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        end = min(info.duration, start + duration) if duration else info.duration
+        n = max(0, int(np.ceil((end - start) * fps - 1e-6)))
+        for i in range(n):
+            yield start + i / fps, img
+        return
     pix = "gray" if gray else "bgr24"
     cmd = [ffmpeg_bin(), "-v", "error", "-nostdin"]
     if os.environ.get("AUTOEDIT_HWACCEL", "auto") != "off":

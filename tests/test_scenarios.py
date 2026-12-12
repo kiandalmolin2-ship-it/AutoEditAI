@@ -221,3 +221,27 @@ def test_E_one_click_default(drone_set):
     resolve = FakeResolve()
     r = run(JobRequest(files=files[:8] + [music], profile="auto_cut"), resolve)  # audio file auto-used as music
     assert r.music_analysis and r.timelines and r.timelines[0]["items"] > 0
+
+
+def test_F_photos_mixed_with_video(drone_set, tmp_path):
+    """Reisevideo aus Fotos (u. a. Hochformat-JPEG vom Handy) und Videoclips."""
+    from PIL import Image
+    files, music = drone_set
+    photos = []
+    for k in range(6):
+        arr = np.zeros((300, 400, 3), np.uint8)
+        arr[:, :, k % 3] = 60 + 30 * k
+        arr[100:200, 50 + 40 * k: 150 + 40 * k] = 255  # some structure -> sharp
+        im = Image.fromarray(arr)
+        ex = im.getexif()
+        ex[0x0112] = 6 if k % 2 else 1
+        p = tmp_path / f"IMG_08{k:02d}.jpeg"
+        im.save(p, exif=ex)
+        photos.append(str(p))
+    resolve = FakeResolve()
+    r = run(JobRequest(files=photos + files[:6], profile="auto_cut", music=music, target_duration=30), resolve)
+    plan = r.plans[0]
+    used = [c for c in plan["clips"] if c["track_type"] == "video" and c["source"] in photos]
+    assert used, "Fotos werden verwendet"
+    assert all(c["src_out"] <= 5.0 + 1e-6 and c["speed"] == 1.0 for c in used)
+    assert resolve.pm.project.timelines

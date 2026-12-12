@@ -185,6 +185,15 @@ class TimelineBuilder:
         ef = sf + max(1, seconds_to_frames(src_len, src_fps))
         if self.end_inclusive:
             ef -= 1
+        try:  # never request more frames than the item has (stills: Resolve's "standard still duration")
+            avail = int(str(item.GetClipProperty("Frames") or "0").split()[0])
+        except (ValueError, IndexError, TypeError):
+            avail = 0
+        if avail > 0:
+            last = avail - 1 if self.end_inclusive else avail
+            if ef > last:
+                ef = last
+                sf = min(sf, max(0, ef - 1))
         info = {"mediaPoolItem": item, "startFrame": sf, "endFrame": ef, "mediaType": media_type,
                 "trackIndex": track, "recordFrame": tl_start + seconds_to_frames(c.record, fps)}
         return info

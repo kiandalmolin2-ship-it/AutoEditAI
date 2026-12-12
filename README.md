@@ -10,7 +10,7 @@ Geöffnet wird es in Resolve über **Workspace › Workflow Integrations › Aut
 
 | Bereich | Was passiert |
 |---|---|
-| **Analyse** | Szenenwechsel, Kamera- und Drohnenbewegung (Vor/Zurück, Steigen/Sinken, Orbit, Reveal, Top-Down, Seitwärts, Verfolgung), Wackeln, Schärfe, Belichtung, Komposition, Gesichter/Personen, Nah/Total, Duplikate, interessante Momente, optional Inhaltsbeschreibung (CLIP). Qualitätsbewertung pro Szene |
+| **Analyse** | Videos und Fotos (JPEG/PNG/HEIC, EXIF-Drehung). Szenenwechsel, Kamera- und Drohnenbewegung (Vor/Zurück, Steigen/Sinken, Orbit, Reveal, Top-Down, Seitwärts, Verfolgung), Wackeln, Schärfe, Belichtung, Komposition, Gesichter/Personen, Nah/Total, Duplikate, interessante Momente, optional Inhaltsbeschreibung (CLIP). Qualitätsbewertung pro Szene |
 | **Auto Cut** | Auswahl der besten Szenen, Aussortieren schlechter Aufnahmen, Dramaturgie (Einstieg, Aufbau, Drop, Höhepunkt, Abschluss), Schnittlänge nach Musikenergie (0,3–8 s), Schnitte auf Beats/Takte, sparsame Übergänge |
 | **Music & Beat Sync** | BPM, Beats, Takte, Abschnitte, Drops, Breaks, Höhepunkt, Ende, Stimmung, Tonart. Beat-Indikator und Timeline-Marker. Musikauswahl aus Ordnern, Epidemic-Downloads und Media Pool. Kürzen auf Downbeats, Fades |
 | **Drone Editor** | Bewegungen werden nicht abgeschnitten, natürliche Speed-Ramps nur wo sinnvoll, Zeitlupe nur bei HFR-Material, Farbvorschläge als CDL (nicht destruktiv) |

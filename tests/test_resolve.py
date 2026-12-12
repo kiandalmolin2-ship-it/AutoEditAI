@@ -127,3 +127,14 @@ def test_render_queue(tmp_path, files):
     assert proj.render_fmt == ("mp4", "H264_NVIDIA")  # NVENC preferred when offered
     assert proj.render_settings["FormatWidth"] == 1080 and proj.render_settings["FormatHeight"] == 1920
     assert render_status(r, out["job"])["status"] == "Complete"
+
+
+def test_still_never_exceeds_resolve_still_duration(tmp_path):
+    p = tmp_path / "IMG_0844.jpeg"
+    p.write_bytes(b"x")
+    r, tb = builder(tmp_path)
+    plan = EditPlan(name="Fotos", profile="x", fps=25, duration=6.0,
+                    clips=[PlanClip(source=str(p), src_in=0.0, src_out=6.0, record=0.0, role="main")])
+    tb.build(plan)
+    v = [i for i in r.pm.project.pool.appended if i["mediaType"] == 1][0]
+    assert v["startFrame"] == 0 and v["endFrame"] == 124  # 5 s still @25 fps, inclusive
