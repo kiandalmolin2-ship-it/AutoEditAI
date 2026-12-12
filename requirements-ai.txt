@@ -1,0 +1,4 @@
+# Optional: content understanding (CLIP zero-shot) and optional extras
+transformers>=4.44
+# pyannote.audio>=3.1   # optional higher-quality diarisation, needs a personal Hugging Face token
+# anthropic>=0.40       # optional free-text understanding with the user's own API key

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:*">
+  <title>AutoEdit AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="nav">
+    <div class="brand"><span class="logo">AE</span><div><b>AutoEdit AI</b><small id="ver">v1.0</small></div></div>
+    <nav id="nav"></nav>
+    <div class="conn" id="conn"><span class="dot"></span><span id="connText">Verbinde…</span></div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="title">Dashboard</h1><p id="subtitle" class="muted"></p></div>
+      <div class="top-actions">
+        <button class="ghost" id="btnUndo" title="Letzte von AutoEdit AI erstellte Timeline entfernen">↶ Rückgängig</button>
+      </div>
+    </header>
+    <section id="view"></section>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

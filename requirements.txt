@@ -1,0 +1,10 @@
+# Core (CPU) – pinned to tested major versions
+numpy>=1.26,<3
+opencv-python-headless>=4.9,<5      # 5.x removed Haar/HOG detectors from the main module
+librosa>=0.10.2,<2
+soundfile>=0.12
+scipy>=1.11
+scikit-learn>=1.4
+pillow>=10
+faster-whisper>=1.1,<2
+psutil>=5.9

@@ -1,0 +1,12 @@
+{
+  "name": "autoedit-ai",
+  "productName": "AutoEdit AI",
+  "version": "1.0.0",
+  "description": "AutoEdit AI - Workflow Integration Plugin for DaVinci Resolve Studio",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
