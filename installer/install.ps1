@@ -57,9 +57,19 @@ if ([int]$os.BuildNumber -lt 22000) { Warn "Windows-Build $($os.BuildNumber): en
 else { Ok "$($os.Caption) Build $($os.BuildNumber)" }
 $ramGB = [math]::Round($os.TotalVisibleMemorySize / 1MB)
 if ($ramGB -lt 16) { Warn "$ramGB GB RAM – empfohlen sind 32 GB." } else { Ok "$ramGB GB RAM" }
-$drive = (Get-Item $env:ProgramFiles).PSDrive
-$freeGB = [math]::Round((Get-PSDrive $drive.Name).Free / 1GB)
-if ($freeGB -lt 15) { Fail "Nur $freeGB GB frei." "Mindestens 15 GB freier Speicher (Modelle ~6 GB)." } else { Ok "$freeGB GB frei" }
+# Programm + Python/PyTorch (~6 GB) auf dem Installationslaufwerk, KI-Modelle + Cache (~6 GB) unter %LOCALAPPDATA%
+$need = @{}
+$instDrive = ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($InstallDir))).Substring(0, 1).ToUpper()
+$dataDrive = $env:LOCALAPPDATA.Substring(0, 1).ToUpper()
+$need[$instDrive] = 8
+$need[$dataDrive] = $need[$dataDrive] + 8
+foreach ($d in $need.Keys) {
+  $ps = Get-PSDrive $d -ErrorAction SilentlyContinue
+  if (-not $ps) { Fail "Laufwerk ${d}: nicht gefunden." "Installationsordner mit -InstallDir auf ein vorhandenes Laufwerk legen." }
+  $freeGB = [math]::Round($ps.Free / 1GB)
+  if ($freeGB -lt $need[$d]) { Fail "Laufwerk ${d}: nur $freeGB GB frei." "Mindestens $($need[$d]) GB frei auf ${d}: benötigt." }
+  Ok "Laufwerk ${d}: $freeGB GB frei"
+}
 
 # ------------------------------------------------------------------ 2. Resolve
 Step "DaVinci Resolve Studio"
