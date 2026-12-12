@@ -9,6 +9,7 @@ import argparse
 import json
 import logging
 import os
+import sys
 import threading
 import time
 import traceback
@@ -392,6 +393,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="AutoEdit AI backend")
     ap.add_argument("--port", type=int, default=int(os.environ.get("AUTOEDIT_PORT", 47615)))
     ap.add_argument("--token", default=os.environ.get("AUTOEDIT_TOKEN", ""))
+    ap.add_argument("--exit-on-stdin-eof", action="store_true",
+                    help="beenden, sobald der startende Prozess (Plugin) die stdin-Pipe schliesst oder abstürzt")
     args = ap.parse_args(argv)
     logdir = data_dir() / "logs"
     logdir.mkdir(exist_ok=True)
@@ -400,7 +403,26 @@ def main(argv=None):
                                   logging.StreamHandler()])
     gpu.register_cuda_dlls()
     app = App()
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app, args.token))
+    class _Server(ThreadingHTTPServer):
+        # Windows' SO_REUSEADDR lets a second process bind a port that is still in use, so a
+        # left-over backend could silently answer instead of this one. Fail loudly instead.
+        allow_reuse_address = os.name != "nt"
+    try:
+        srv = _Server(("127.0.0.1", args.port), make_handler(app, args.token))
+    except OSError as e:
+        log.error("Port %d belegt: %s", args.port, e)
+        print(f"AUTOEDIT_PORT_IN_USE {args.port}", flush=True)
+        raise SystemExit(3)
+    if args.exit_on_stdin_eof:
+        def _watch_parent():
+            try:
+                while sys.stdin.buffer.read(4096):
+                    pass
+            except (OSError, ValueError):
+                pass
+            log.info("Plugin beendet – Backend wird geschlossen.")
+            os._exit(0)
+        threading.Thread(target=_watch_parent, name="parent-watch", daemon=True).start()
     log.info("AutoEdit AI backend %s on 127.0.0.1:%d", VERSION, args.port)
     print(f"AUTOEDIT_READY {args.port}", flush=True)
     try:

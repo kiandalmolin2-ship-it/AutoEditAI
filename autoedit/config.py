@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "AutoEdit AI"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def data_dir() -> Path:

@@ -1,5 +1,7 @@
 """Backend HTTP API (used by the Electron plugin)."""
 import json
+import os
+from pathlib import Path
 import threading
 import time
 import urllib.error
@@ -81,3 +83,42 @@ def test_job_flow_and_errors(server, media):
 def test_music_analyze_endpoint(server, media):
     code, ma = call(server, "POST", "/api/music/analyze", {"path": str(media["music120"])})
     assert code == 200 and abs(ma["bpm"] - 120) < 2.5 and ma["beats"]
+
+
+def _spawn_backend(port, *extra):
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+    return subprocess.Popen([sys.executable, "-m", "autoedit.server", "--port", str(port), "--token", "t", *extra],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+
+
+def _free_port():
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_backend_exits_when_plugin_closes_pipe():
+    p = _spawn_backend(_free_port(), "--exit-on-stdin-eof")
+    try:
+        assert b"AUTOEDIT_READY" in p.stdout.readline()
+        p.stdin.close()  # plugin closed / crashed
+        assert p.wait(timeout=15) == 0
+    finally:
+        if p.poll() is None:
+            p.kill()
+
+
+def test_backend_refuses_port_in_use():
+    port = _free_port()
+    first = _spawn_backend(port)
+    try:
+        assert b"AUTOEDIT_READY" in first.stdout.readline()
+        second = _spawn_backend(port)
+        out = second.stdout.read()
+        assert second.wait(timeout=30) == 3 and b"AUTOEDIT_PORT_IN_USE" in out
+    finally:
+        first.kill()
+        first.wait()

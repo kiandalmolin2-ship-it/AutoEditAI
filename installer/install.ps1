@@ -120,6 +120,10 @@ Ok (& $pyExe --version)
 
 # ------------------------------------------------------------------ 5. Programmdateien + venv
 Step "Programmdateien und Bibliotheken"
+# Laufendes AutoEdit-Backend (auch verwaiste Prozesse älterer Versionen) beenden, sonst arbeitet
+# das Plugin nach dem Update weiter mit dem alten Programmcode.
+$running = Get-Process python, pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) }
+if ($running) { $running | Stop-Process -Force; Start-Sleep -Seconds 1; Ok "$(@($running).Count) laufende(s) AutoEdit-Backend(s) beendet" }
 $appDir = Join-Path $InstallDir "app"
 if (Test-Path $appDir) { Remove-Item $appDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $appDir | Out-Null
@@ -186,7 +190,7 @@ Copy-Item (Join-Path $PSScriptRoot "uninstall.ps1") $InstallDir -Force
 $uk = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoEditAI"
 New-Item -Path $uk -Force | Out-Null
 Set-ItemProperty $uk DisplayName "AutoEdit AI"
-Set-ItemProperty $uk DisplayVersion "1.0.0"
+Set-ItemProperty $uk DisplayVersion "1.1.0"
 Set-ItemProperty $uk Publisher "AutoEdit AI"
 Set-ItemProperty $uk InstallLocation $InstallDir
 Set-ItemProperty $uk UninstallString "powershell -ExecutionPolicy Bypass -File `"$InstallDir\uninstall.ps1`""

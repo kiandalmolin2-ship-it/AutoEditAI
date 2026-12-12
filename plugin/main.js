@@ -11,6 +11,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('elect
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const net = require('net');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const backendCfg = require('./lib/backend-config');
@@ -53,7 +54,17 @@ function resolveQuickInfo() {
 }
 
 // ---------------------------------------------------------------- backend process
-function startBackend() {
+// a free local port for every start: a left-over backend can never answer in place of this one
+function freePort() {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.once('error', () => resolve(cfg.port));
+    srv.listen(0, '127.0.0.1', () => { const p = srv.address().port; srv.close(() => resolve(p)); });
+  });
+}
+
+async function startBackend() {
+  cfg.port = await freePort();
   return new Promise((resolve) => {
     if (!cfg.python || !fs.existsSync(cfg.python)) {
       backendLog.push(`Python nicht gefunden: ${cfg.python}. Bitte Installationsprogramm erneut ausführen.`);
@@ -63,8 +74,9 @@ function startBackend() {
       PYTHONPATH: cfg.app_dir, PYTHONIOENCODING: 'utf-8', AUTOEDIT_TOKEN: TOKEN,
     });
     if (cfg.ffmpeg_dir) env.AUTOEDIT_FFMPEG_DIR = cfg.ffmpeg_dir;
-    backend = spawn(cfg.python, ['-m', 'autoedit.server', '--port', String(cfg.port)], {
-      cwd: cfg.app_dir, env, windowsHide: true,
+    // --exit-on-stdin-eof: the backend ends itself when this process closes the pipe or crashes
+    backend = spawn(cfg.python, ['-m', 'autoedit.server', '--port', String(cfg.port), '--exit-on-stdin-eof'], {
+      cwd: cfg.app_dir, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
     });
     const timer = setTimeout(() => resolve(backendReady), 45000);
     backend.stdout.on('data', (d) => {
@@ -73,7 +85,9 @@ function startBackend() {
       if (s.includes('AUTOEDIT_READY')) { backendReady = true; clearTimeout(timer); resolve(true); }
     });
     backend.stderr.on('data', (d) => { backendLog.push(d.toString()); backendLog = backendLog.slice(-300); });
+    const me = backend;
     backend.on('exit', (code) => {
+      if (backend !== me && backend !== null) return;  // an older, replaced process ended
       backendReady = false;
       backendLog.push(`Backend beendet (Code ${code})`);
       if (mainWindow) mainWindow.webContents.send('backend-exit', code);
@@ -82,8 +96,15 @@ function startBackend() {
 }
 
 function stopBackend() {
-  if (backend && !backend.killed) {
-    try { backend.kill(); } catch (e) { /* already gone */ }
+  if (!backend) return;
+  const proc = backend;
+  backend = null;
+  try { proc.stdin.end(); } catch (e) { /* pipe already closed */ }
+  // On Windows the venv python.exe is only a launcher: kill the whole process tree, not just the launcher.
+  if (process.platform === 'win32' && proc.pid) {
+    try { spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* ignore */ }
+  } else {
+    try { proc.kill(); } catch (e) { /* already gone */ }
   }
 }
 
