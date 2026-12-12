@@ -28,7 +28,7 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $PyVersion = "3.12.8"
-$PyUrl = "https://www.python.org/ftp/python/$PyVersion/python-$PyVersion-amd64.exe"
+$PyNugetUrl = "https://api.nuget.org/v3-flatcontainer/python/$PyVersion/python.$PyVersion.nupkg"
 $FfmpegUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
 $PluginRoot = Join-Path $env:ProgramData "Blackmagic Design\DaVinci Resolve\Support\Workflow Integration Plugins"
 $PluginDir = Join-Path $PluginRoot "AutoEdit AI"
@@ -104,11 +104,17 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $pyDir = Join-Path $InstallDir "python"
 $pyExe = Join-Path $pyDir "python.exe"
 if (-not (Test-Path $pyExe)) {
-  $pyInst = Join-Path $env:TEMP "python-$PyVersion-amd64.exe"
-  Invoke-WebRequest $PyUrl -OutFile $pyInst
-  $p = Start-Process $pyInst -Wait -PassThru -ArgumentList @("/quiet", "InstallAllUsers=0", "TargetDir=`"$pyDir`"",
-    "Include_launcher=0", "PrependPath=0", "Include_test=0", "Shortcuts=0", "AssociateFiles=0")
-  if ($p.ExitCode -ne 0 -or -not (Test-Path $pyExe)) { Fail "Python-Installation fehlgeschlagen (Code $($p.ExitCode))." "Log: $LogFile" }
+  # Offizielles Python-Paket von nuget.org: wird nur entpackt (kein MSI, kein Registry-Eintrag),
+  # kollidiert daher nicht mit einem bereits installierten Python (MSI-Fehler 1638).
+  $pkg = Join-Path $env:TEMP "python-$PyVersion.zip"
+  Invoke-WebRequest $PyNugetUrl -OutFile $pkg
+  $tmp = Join-Path $env:TEMP "python_x"
+  if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+  Expand-Archive $pkg $tmp
+  New-Item -ItemType Directory -Force -Path $pyDir | Out-Null
+  Copy-Item (Join-Path $tmp "tools\*") $pyDir -Recurse -Force
+  Remove-Item $tmp -Recurse -Force
+  if (-not (Test-Path $pyExe)) { Fail "Python konnte nicht entpackt werden." "Internetverbindung prüfen, Log: $LogFile" }
 }
 Ok (& $pyExe --version)
 
